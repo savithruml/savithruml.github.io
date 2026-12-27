@@ -98,6 +98,12 @@ main .dear{font-family:var(--script);font-size:clamp(36px,9vw,46px);line-height:
 .label{text-indent:.32em}
 .sign small{text-indent:.2em}
 .more{text-indent:.2em}
+.snd{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:6;width:44px;height:44px;border-radius:50%;border:1px solid rgba(232,188,110,.7);background:rgba(58,10,18,.6);color:var(--gold-l);display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity .4s}
+.snd svg{width:22px;height:22px}
+.snd .off{display:none}
+.snd.muted .on{display:none}.snd.muted .off{display:block}
+.snd:focus-visible{outline:2px solid var(--gold-l);outline-offset:3px}
+.snd.hide{opacity:0;pointer-events:none}
 .family{margin-top:8px}
 .family .label{display:block;color:var(--gold-d);margin-bottom:18px}
 .family ul{list-style:none;display:flex;flex-direction:column;gap:12px}
@@ -182,6 +188,11 @@ main .dear{font-family:var(--script);font-size:clamp(36px,9vw,46px);line-height:
 
 </div>
 
+<button class="snd muted" id="snd" type="button" aria-label="Play music" aria-pressed="false">
+  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+</button>
+
 <nav class="dots" aria-label="Pages">
   <button type="button" data-go="0" aria-label="Thank you" aria-current="true"></button>
   <button type="button" data-go="1" aria-label="Our invitation"></button>
@@ -207,6 +218,18 @@ main .dear{font-family:var(--script);font-size:clamp(36px,9vw,46px);line-height:
     var who=(new URLSearchParams(location.search).get('to')||'').replace(/_+/g,' ').replace(/[\s-]+and[\s-]+/gi,' & ').replace(/\s+/g,' ').trim().slice(0,40);
     if(who){document.getElementById('dearName').textContent=who;document.getElementById('dear').hidden=false}
   }catch(e){}
+
+  /* background music: starts on the first tap, pauses on the invitation panel */
+  var bgm=new Audio('assets/thank-you.mp3'),snd=document.getElementById('snd'),started=false,wantOn=false,fadeT=null,VOL=.5;
+  bgm.loop=true;bgm.volume=0;bgm.preload='none';
+  function fade(to){clearInterval(fadeT);fadeT=setInterval(function(){var d=to-bgm.volume;if(Math.abs(d)<.03){bgm.volume=to;clearInterval(fadeT);if(to===0)bgm.pause();return}bgm.volume=Math.max(0,Math.min(1,bgm.volume+(d>0?.03:-.04)))},60)}
+  function paint(){snd.classList.toggle('muted',!wantOn);snd.setAttribute('aria-pressed',wantOn?'true':'false');snd.setAttribute('aria-label',wantOn?'Mute music':'Play music')}
+  function playBgm(){var p=bgm.play();if(p&&p.then)p.then(function(){started=true;fade(VOL)}).catch(function(){wantOn=false;paint()})}
+  function onPanel1(){return Math.round(track.scrollLeft/track.clientWidth)===0}
+  snd.addEventListener('click',function(e){e.stopPropagation();wantOn=!wantOn;paint();if(wantOn){if(onPanel1())playBgm()}else fade(0)});
+  document.addEventListener('pointerdown',function(e){if(started||wantOn||snd.contains(e.target)||!onPanel1())return;wantOn=true;paint();playBgm()},{once:false});
+  function musicSync(){var p1=onPanel1();snd.classList.toggle('hide',!p1);if(!wantOn)return;if(p1){if(bgm.paused)playBgm()}else fade(0)}
+  track.addEventListener('scroll',musicSync,{passive:true});
   var frame=document.getElementById('inviteFrame'),loaded=false;
   function load(){if(!loaded){loaded=true;frame.src='invite/'+location.search}}
   track.addEventListener('scroll',function(){sync();if(track.scrollLeft>8)load()},{passive:true});
