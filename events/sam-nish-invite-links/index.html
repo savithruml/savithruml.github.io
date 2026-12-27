@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Invite link maker</title>
+<title>Invite &amp; thank-you link maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
@@ -38,16 +38,22 @@ button.ok{background:#2e7d32;border-color:#2e7d32;color:#fff}
 </head>
 <body>
 <div class="wrap">
-  <h1>Invite link maker</h1>
+  <h1>Link maker</h1>
   <p class="sub">Type names the normal way. Spaces and &amp; are fine here.</p>
 
-  <span class="lab">Which invitation?</span>
+  <span class="lab">What are you sending?</span>
+  <div class="card">
+    <label class="opt"><input type="radio" name="kind" value="thanks" checked><span>Thank you note<small>For everyone who blessed the couple. The invitation sits one swipe to the right.</small></span></label>
+    <label class="opt"><input type="radio" name="kind" value="invite"><span>Invitation message<small>The original invite wording</small></span></label>
+  </div>
+
+  <span class="lab">Which link?</span>
   <div class="card">
     <label class="opt"><input type="radio" name="ver" value="https://savithruml.github.io/events/sam-nish-wedding/" checked><span>Both days<small>24 &amp; 25 December, all ceremonies</small></span></label>
     <label class="opt"><input type="radio" name="ver" value="https://savithruml.github.io/events/sam-nish/"><span>25 December only<small>Muhurtham and reception day</small></span></label>
   </div>
 
-  <label for="names">Who are you inviting? One per line</label>
+  <label for="names">Who is it for? One per line</label>
   <textarea id="names" rows="5" placeholder="Savi &amp; Suman&#10;Ramesh Uncle&#10;The Sharma Family" autocapitalize="words"></textarea>
 
   <label for="msg">Message</label>
@@ -59,8 +65,12 @@ button.ok{background:#2e7d32;border-color:#2e7d32;color:#fff}
 </div>
 <script>
 var $=function(s){return document.querySelector(s)};
-var DEF="Namaskara {name},\n\nWe joyfully invite you to the wedding of Samruddhi & Nishanth. Please open your invitation here:\n{link}";
-$('#msg').value=DEF;
+var MSG={
+  thanks:"Dear {name},\n\nThank you for blessing us on the day we began our life together. A little thank you from Samruddhi & Nishanth, Sudha & Lokanath and family, with love:\n{link}",
+  invite:"Namaskara {name},\n\nWe joyfully invite you to the wedding of Samruddhi & Nishanth. Please open your invitation here:\n{link}"
+};
+var cur='thanks';
+$('#msg').value=MSG[cur];
 function slug(n){return encodeURIComponent(n.trim().replace(/\s*&\s*/g,' and ').replace(/\s+/g,'_'))}
 function copy(t,btn){
   var done=function(){var o=btn.textContent;btn.textContent='Copied';btn.classList.add('ok');setTimeout(function(){btn.textContent=o;btn.classList.remove('ok')},1400)};
@@ -85,6 +95,11 @@ function render(){
 }
 ['#names','#msg'].forEach(function(s){$(s).addEventListener('input',render)});
 document.querySelectorAll('input[name=ver]').forEach(function(i){i.addEventListener('change',render)});
+document.querySelectorAll('input[name=kind]').forEach(function(i){i.addEventListener('change',function(){
+  /* swap the wording unless it has been edited by hand */
+  if($('#msg').value===MSG[cur])$('#msg').value=MSG[i.value];
+  cur=i.value;render();
+})});
 render();
 </script>
 </body>
